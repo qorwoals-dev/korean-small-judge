@@ -137,9 +137,10 @@ def setup_windows(force: bool = False, manual_tag: str | None = None) -> None:
         else:
             log("Windows CUDA 빌드가 있는 최신 llama.cpp 릴리스를 찾는 중…")
             release = main = cudart = None
-            for page in (1, 2, 3):
+            for page in (1, 2, 3, 4, 5):
                 for rel in _get(f"{API}/releases", params={"per_page": 30, "page": page}).json():
-                    if rel.get("draft") or rel.get("prerelease"):
+                    # llama.cpp 는 바이너리가 있는 릴리스를 "Pre-release" 로 표시하므로 draft 만 건너뜀
+                    if rel.get("draft"):
                         continue
                     mm, cc, _ = _pick_windows_assets(rel, cuda_major)
                     if mm is not None and cc is not None:
