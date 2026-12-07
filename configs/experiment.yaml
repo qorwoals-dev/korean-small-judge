@@ -1,0 +1,46 @@
+# ============================================================
+#  실험 전체 설정
+#  (값을 바꾸면 결과가 달라지므로, 본 실험을 시작한 뒤에는 바꾸지 마세요)
+# ============================================================
+
+llama_cpp:
+  # "auto": setup 단계에서 Windows CUDA 빌드가 있는 최신 릴리스를 골라
+  #         configs/llama_cpp.lock.json 에 고정합니다. (이 lock 파일을 커밋하세요)
+  # 특정 버전을 쓰려면 "b6xxx" 처럼 태그를 직접 적으세요.
+  tag: auto
+  cuda_major: "12"          # Windows 바이너리의 CUDA 메이저 버전 선호값
+
+# 모델 파일(GGUF)·도구·HF 원본을 둘 폴더. 디스크 여유가 많은 곳으로.
+# 환경변수 KSJ_WORK_DIR 이 있으면 그 값을 우선 사용합니다.
+work_dir: "."
+
+# 실험할 정밀도 (F16 = 원본 정밀도 기준선)
+quants: [F16, Q8_0, Q4_K_M, Q3_K_M]
+baseline_quant: F16
+
+# 실행할 과제
+#  pointwise : KUDGE 점수형 (2,506건)
+#  pairwise  : KUDGE 쌍대 비교형 (818건 × 원래 순서/뒤바꾼 순서)
+#  challenge : KUDGE Challenge (한국어/영어 Easy·Hard 746건 × 두 순서)
+tasks: [pointwise, pairwise, challenge]
+
+# 점수형을 일부만 쓰려면 숫자(예: 1000)를 적으세요. 점수 분포를 유지하는 층화 추출.
+# null 이면 전체 사용.
+pointwise_sample: null
+sample_seed: 2027
+
+generation:
+  temperature: 0.0          # 탐욕적 디코딩 (재현성)
+  max_tokens: 512           # KUDGE 원 논문 설정과 동일
+  seed: 42
+
+server:
+  ctx_per_slot: 8192        # 가장 긴 입력(약 6,900토큰) + 출력 512토큰을 담는 크기
+  max_parallel: 4           # 동시에 처리할 요청 수. VRAM이 부족하면 자동으로 2 → 1로 줄임
+  flash_attn: "auto"       # 지원되는 GPU 면 자동으로 켬 (4060·T4 모두 지원)
+  startup_timeout_s: 900
+  request_timeout_s: 900
+
+bootstrap:
+  n: 1000
+  seed: 0

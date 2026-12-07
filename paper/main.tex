@@ -1,0 +1,377 @@
+% ============================================================
+%  한국정보기술진흥원 학술지 논문 양식 (HWP 32_1 양식 기반 LaTeX 재현)
+%  컴파일러: XeLaTeX  (Overleaf: Menu → Compiler → XeLaTeX)
+%  ※ latexmkrc 파일이 있으면 Overleaf가 자동으로 XeLaTeX를 사용합니다.
+%
+%  [색 규칙]
+%   - \val{...}   : 실험 결과 자리표시값 (파란색). 실험 후 실제 값으로 교체.
+%   - \todo{...}  : 아직 쓰지 않았거나 팀이 확인해야 할 부분 (빨간색).
+%   - 최종 제출 전 아래 \finaltrue 주석을 풀면 파란색/빨간색 표시가 모두 검정으로 바뀝니다.
+% ============================================================
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---------- 판형 (HWP 편집용지: A4, 좌우 21mm, 위 17+머리말 20mm, 아래 17+꼬리말 15mm) ----------
+\usepackage[a4paper,left=21mm,right=21mm,top=37mm,bottom=32mm,
+            headheight=30pt,headsep=6mm,footskip=12mm,columnsep=8mm]{geometry}
+\setlength{\columnseprule}{0.4pt}   % 양식의 단 구분선
+
+% ---------- 글꼴 ----------
+\usepackage{kotex}                  % XeLaTeX에서는 xetexko가 로드됨
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmainhangulfont{Noto Serif CJK KR}   % 양식 본문: 함초롬바탕 → 대체 글꼴
+\setsanshangulfont{Noto Sans CJK KR}    % 양식 머리말: 돋움 → 대체 글꼴
+% 함초롬바탕을 그대로 쓰려면 HCRBatang.ttf 등을 Overleaf 프로젝트에 올린 뒤:
+% \setmainhangulfont{HCRBatang}[Path=./, Extension=.ttf, BoldFont=HCRBatang-Bold]
+\linespread{1.3}
+
+% ---------- 패키지 ----------
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[labelsep=period,font=small,skip=4pt]{caption}
+\usepackage{enumitem}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------- 자리표시 색 ----------
+\newif\iffinal
+% \finaltrue   % ← 최종 제출 시 주석 해제 (모든 파란/빨간 표시를 검정으로)
+\iffinal
+  \newcommand{\val}[1]{#1}
+  \newcommand{\todo}[1]{}
+\else
+  \newcommand{\val}[1]{\textcolor{blue}{#1}}
+  \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\fi
+
+% ---------- 머리말 (양식: 우측 상단 2줄 + 굵은 선) ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\sffamily\fontsize{9}{11}\selectfont
+  한국정보기술진흥원 학술지\\ Vol.3 No.2, 2026 하계}  % ← 게재 호수는 학회 안내에 맞게 수정
+\renewcommand{\headrulewidth}{1.5pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\sffamily\fontsize{9}{11}\selectfont
+  한국정보기술진흥원 학술지\\ Vol.3 No.2, 2026 하계}}  % 첫 쪽도 같은 머리말
+
+% ---------- 장·절 제목 (양식: I. 서 론 / 1. 중주제 / 1.1 소주제) ----------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsection}.\arabic{subsubsection}}
+\titleformat{\section}{\centering\fontsize{11}{15}\selectfont\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\fontsize{10}{14}\selectfont\bfseries}{\thesubsection.}{0.4em}{}
+\titleformat{\subsubsection}{\fontsize{9.5}{13}\selectfont\bfseries}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.9em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.5em}
+\titlespacing*{\subsubsection}{0pt}{0.7em}{0.4em}
+
+\renewcommand{\tablename}{표}
+\renewcommand{\figurename}{그림}
+\setlength{\parindent}{1em}
+\setlist{nosep,leftmargin=1.5em}
+
+% ============================================================
+%  표제부 정보 (여기만 수정하면 제목 블록과 저자정보가 함께 바뀝니다)
+% ============================================================
+\newcommand{\KorTitle}{로컬 소형 LLM 심판은 한국어 응답을 믿을 만하게 평가하는가?\\
+  모델 크기와 양자화 수준에 따른 신뢰도 분석}
+\newcommand{\EngTitle}{Can Small Local LLM Judges Reliably Evaluate Korean Responses?\\
+  An Analysis of Model Size and Quantization Level}
+\newcommand{\KorAuthors}{백재민, \todo{공동저자1}, \todo{공동저자2}}
+\newcommand{\KorAffil}{\todo{OO고등학교}}
+\newcommand{\EngAuthors}{Jaemin Baek, \todo{Co-author 1}, \todo{Co-author 2}}
+\newcommand{\EngAffil}{\todo{OO High School}}
+
+\begin{document}
+
+% ============================================================
+%  제목 · 저자 · 초록 블록 (1단, 양식의 표 영역)
+% ============================================================
+\twocolumn[{%
+\begin{center}
+{\fontsize{14}{19}\selectfont\bfseries \KorTitle\par}
+\vspace{1mm}
+{\fontsize{14}{18}\selectfont\bfseries \EngTitle\par}
+\vspace{1.5mm}
+\rule{\textwidth}{0.4pt}\\[1mm]
+{\fontsize{11}{14}\selectfont
+\KorAuthors\\
+\KorAffil\\[0.5mm]
+\EngAuthors\\
+\EngAffil\par}
+\vspace{1mm}
+\rule{\textwidth}{1pt}
+\end{center}
+\vspace{-4mm}
+{\fontsize{10}{13.5}\selectfont\setlength{\parskip}{0pt}
+\centerline{\textbf{초\hspace{2em}록}}\vspace{1mm}
+\noindent
+LLM-as-a-Judge 방식에서 고성능 상용 모델을 심판으로 쓰면 비용이 누적되고 재현이 어려워, 개인용 컴퓨터에서 실행되는 소형·양자화 모델을 심판으로 쓰려는 수요가 있다. 그러나 이러한 심판이 한국어 응답을 얼마나 믿을 만하게 평가하는지는 충분히 검증되지 않았다. 본 연구는 한국어 인간 판정 데이터셋 KUDGE에서 \val{1.7B--8B} 규모의 공개 모델 \val{6}종을 \val{4}단계 정밀도(FP16, Q8\_0, Q4\_K\_M, Q3\_K\_M)로 실행하여 인간 판정 일치도, 위치 편향, 한국어·영어 격차를 측정하였다. 그 결과 \val{4비트 양자화는 FP16 대비 쌍대 비교 정확도를 평균 2.1\%p, 3비트는 7.8\%p 낮추었고, 작은 모델일수록 위치 일관성이 크게 떨어졌다.} 본 연구는 저자원 환경에서 한국어 심판 모델을 고르는 실증적 기준을 제시한다.
+\par\vspace{1mm}
+\noindent\textbf{키워드}\ \ |\ \ LLM-as-a-Judge, 소형 언어모델, 양자화, 한국어 평가, 위치 편향
+\par\vspace{1mm}
+\centerline{\textbf{Abstract}}\vspace{1mm}
+\noindent
+Strong commercial LLM judges are costly and hard to reproduce, so small quantized judges that run on a personal computer are attractive, yet their reliability on Korean responses is largely unexamined. Using the Korean human-judgment dataset KUDGE, we evaluate \val{six} open models (\val{1.7B--8B}) at \val{four} precision levels (FP16, Q8\_0, Q4\_K\_M, Q3\_K\_M), measuring agreement with humans, position bias, and the Korean--English gap. \val{4-bit quantization lowered pairwise accuracy by only 2.1 points on average, while 3-bit lowered it by 7.8 points, and smaller models showed much weaker position consistency.} We provide practical guidance for choosing Korean judge models under limited resources.
+\par\vspace{1mm}
+\noindent\textbf{Keyword}\ \ |\ \ LLM-as-a-Judge, Small Language Model, Quantization, Korean Evaluation, Position Bias
+\par}
+\vspace{1mm}
+\noindent\rule{\textwidth}{1pt}
+\vspace{3mm}
+}]
+
+% ============================================================
+\section{서\hspace{1em}론}
+% ============================================================
+\subsection{연구 배경}
+
+대규모 언어모델(LLM)의 성능을 평가할 때, 사람이 모든 응답을 채점하는 대신 다른 LLM에게 채점을 맡기는 LLM-as-a-Judge 방식이 널리 쓰이고 있다. Zheng 등[1]은 GPT-4를 심판으로 사용했을 때 인간 평가와의 일치율이 80\%를 넘어 인간 평가자 사이의 일치 수준에 이른다고 보고하였다. 그러나 이러한 결과는 대부분 고성능 상용 모델을 심판으로 쓴 경우에 해당한다.
+
+상용 모델을 심판으로 쓰면 평가 건수에 비례해 호출 비용이 늘어나고, 모델 버전이 바뀌면 같은 실험을 다시 수행하기 어려우며, 평가 데이터를 외부 서버로 보내야 한다. \todo{비용·재현성 문제를 지적한 선행연구 인용 추가} 이 때문에 학생 연구자나 소규모 팀처럼 자원이 제한된 연구자는 개인용 컴퓨터에서 실행할 수 있는 소형 공개 모델을 심판으로 쓰고자 한다. 소형 모델은 흔히 llama.cpp[9]와 같은 도구에서 4비트 이하로 양자화되어 실행된다.
+
+문제는 이러한 소형·양자화 심판의 신뢰도가 한국어에서 충분히 검증되지 않았다는 점이다. 양자화는 비라틴 문자 언어의 성능을 더 크게 떨어뜨린다는 보고가 있으며[8], 한국어 심판 연구[5]는 주로 대형 모델과 원래 정밀도의 모델을 다루었다.
+
+\subsection{연구 목적 및 연구 질문}
+
+본 연구는 로컬에서 실행 가능한 소형 심판이 한국어 응답을 얼마나 믿을 만하게 평가하는지를, 모델 크기와 양자화 수준이라는 두 축에서 실증적으로 분석한다. 구체적인 연구 질문은 다음과 같다.
+
+\begin{itemize}
+\item \textbf{RQ1.} 소형 심판의 한국어 인간 판정 일치도는 모델 크기와 양자화 수준에 따라 어떻게 변하는가?
+\item \textbf{RQ2.} 응답 제시 순서에 따른 위치 편향은 모델 크기와 양자화 수준에 따라 어떻게 변하는가?
+\item \textbf{RQ3.} 양자화로 인한 평가 성능 하락은 영어보다 한국어에서 더 큰가?
+\end{itemize}
+
+본 연구의 기여는 다음과 같다. 첫째, 공개된 한국어 인간 판정 데이터로 \val{24}개 심판 구성(모델 \val{6}종 $\times$ 정밀도 \val{4}단계)을 동일 조건에서 비교한다. 둘째, 양자화 수준을 심판 신뢰도의 변수로 다룬다. 셋째, 저자원 환경에서 한국어 심판을 고르는 실용적 기준을 제시하고 실험 코드를 공개한다. \todo{GitHub 저장소 주소}
+
+% ============================================================
+\section{본\hspace{1em}론}
+% ============================================================
+\subsection{관련 연구}
+
+\subsubsection{LLM-as-a-Judge와 평가 편향}
+Zheng 등[1]은 MT-Bench와 Chatbot Arena를 통해 LLM 심판의 유효성을 보이면서도, 응답 위치, 응답 길이, 자기 응답 선호에 따른 편향이 있음을 지적하였다. Wang 등[2]은 응답의 제시 순서만 바꾸어도 심판의 판정이 크게 달라질 수 있음을 보였다. Shi 등[3]은 위치 편향을 반복 안정성, 위치 일관성, 선호 공정성의 세 지표로 체계적으로 측정하였다. Panickssery 등[4]은 LLM 심판이 자신이 생성한 응답을 알아보고 더 높게 평가하는 경향을 보고하였다. 한편 Kim 등[7]은 평가 전용으로 학습한 공개 심판 모델 Prometheus~2를 제안하였다.
+
+\subsubsection{한국어 심판 평가}
+Son 등[5]은 한국어 인간 판정을 담은 메타 평가 데이터셋 KUDGE를 공개하고, 최신 심판도 어려운 질문에서는 한국어와 영어 모두 평가에 어려움을 겪으며, 영어 평가 능력이 다른 언어의 평가 능력에 크게 영향을 준다고 보고하였다. Han과 Kim[6]은 한국어 상담 대화 평가에서 루브릭의 언어와 문장 구조에 따라 심판의 판정이 달라짐을 보였으나, 인간 판정을 사용하지 않았고 양자화는 다루지 않았다.
+
+\subsubsection{양자화와 다국어 성능}
+Marchisio 등[8]은 양자화가 다국어 LLM에 미치는 영향을 분석하여, 비라틴 문자 언어의 성능 저하가 가장 크고 자동 지표가 인간 평가보다 성능 저하를 과소평가할 수 있음을 보고하였다. 그러나 이 연구는 양자화된 모델의 생성 능력을 다루었으며, 양자화된 모델이 심판으로서 얼마나 정확한지는 다루지 않았다.
+
+\subsubsection{본 연구의 차별점}
+기존 연구는 (1) 대형·원래 정밀도의 심판을 다루었거나[1,5], (2) 인간 판정 없이 심판 간 일관성만 측정하였거나[6], (3) 양자화를 생성 능력의 관점에서만 분석하였다[8]. 본 연구는 소형 심판의 \textbf{양자화 수준}을 변수로 두고 \textbf{한국어 인간 판정}과의 일치도를 측정한다는 점에서 이들과 구별된다. \todo{착수 전 최근 6개월 arXiv에서 유사 연구 재검색}
+
+\subsection{연구 방법}
+
+\subsubsection{데이터셋}
+KUDGE[5,11]의 Original 부분집합은 한국어 지시문(공개 데이터 기준 87개)에 대해 LLM 31종이 생성한 응답과 인간 판정으로 구성되며, 점수형(pointwise) 2,506건과 쌍대 비교형(pairwise) 818건을 포함한다. 인간 판정은 한국어 원어민 평가자가 루브릭과 참조 답안을 기준으로 1--5점 척도로 매긴 것이다. RQ3를 위해서는 영어 문제와 그 한국어 번역으로 구성된 Challenge 부분집합을 사용한다. 이 부분집합은 MMLU 기반 Easy(한국어 282건, 영어 266건)와 GPQA 기반 Hard(한국어·영어 각 99건)로 이루어진다. 데이터는 공개 저장소의 특정 버전으로 고정하여 사용하였다.
+
+\subsubsection{심판 모델과 양자화 설정}
+심판 모델은 개인용 컴퓨터에서 실행할 수 있는 8B 이하의 지시 학습 모델로 한정하였다(표~1). 같은 계열에서 크기만 다른 모델을 비교하기 위해 Qwen3 계열 3종을 포함하였다. \todo{모델 목록 확정 및 각 모델 기술 보고서 인용}
+
+각 모델은 Hugging Face 원본 가중치를 llama.cpp[9]의 변환 도구로 FP16 GGUF 파일로 만든 뒤, 이 파일에서 같은 도구(llama-quantize, 보정 데이터 없음)로 Q8\_0, Q4\_K\_M, Q3\_K\_M을 만들어 총 4단계 정밀도로 실행한다. 모든 정밀도가 같은 원본 파일에서 같은 절차로 만들어지므로, 정밀도 이외의 차이는 생기지 않는다. Q4\_K\_M은 실제 온디바이스 배포에서 가장 흔히 쓰이는 설정이며, Q3\_K\_M은 메모리가 더 부족한 환경을 가정한 설정이다.
+
+\begin{table}[t]
+\centering
+\caption{실험에 사용한 심판 모델 (예정)}
+\label{tab:models}
+\small
+\begin{tabular}{lcc}
+\toprule
+모델 & 매개변수 & 개발 \\
+\midrule
+Qwen3-1.7B & 1.7B & Alibaba \\
+Qwen3-4B & 4B & Alibaba \\
+Qwen3-8B & 8B & Alibaba \\
+EXAONE-3.5-2.4B-Instruct & 2.4B & LG AI연구원 \\
+Llama-3.2-3B-Instruct & 3B & Meta \\
+Gemma-3-4B-it & 4B & Google \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{평가 절차}
+심판 프롬프트는 KUDGE가 제공하는 공식 평가 프롬프트를 수정 없이 사용하고, 각 모델의 채팅 템플릿을 적용하여 입력한다. 점수형 프롬프트는 질문, 응답, 참조 답안, 루브릭을 제시하고 짧은 피드백을 쓴 뒤 ``[RESULT] 점수'' 형식으로 1--5점을 출력하게 하며, 쌍대 비교형 프롬프트는 두 응답을 비교 설명한 뒤 ``[[A]]'' 또는 ``[[B]]''를 출력하게 한다. 디코딩은 탐욕적 방식(temperature 0)으로 하고 최대 출력 길이는 KUDGE와 같은 512토큰으로 둔다. Qwen3 계열은 사고(thinking) 모드를 끈다. 판정은 KUDGE 공식 코드와 같은 정규식으로 추출하며, 추출하지 못한 경우는 오답으로 처리하고 그 비율을 형식 오류율로 따로 보고한다. 참고로 판정 실패를 제외한 KUDGE 방식의 정확도도 함께 계산한다. 실험 코드는 공개한다. \todo{GitHub 저장소 주소}
+
+\subsubsection{평가 지표}
+\textbf{일치도(RQ1).} 점수형은 KUDGE 원 논문[5]을 따라 인간 점수와의 차이가 0.5 이하인 비율(정확도)과 피어슨 상관계수를, 쌍대 비교형은 인간이 선호한 응답을 고른 비율(정확도)을 측정한다. 보조 지표로 Cohen의 $\kappa$[10]를 보고한다.
+
+\textbf{위치 편향(RQ2).} 쌍대 비교의 모든 문항을 두 응답의 순서를 바꾸어 두 번 평가하고, 두 번의 판정이 같은 응답을 가리킨 비율을 위치 일관성(position consistency, PC)으로 정의한다[3].
+\begin{equation}
+\mathrm{PC} = \frac{1}{N}\sum_{i=1}^{N}\mathbb{1}\left[\,j_i^{(A,B)} = j_i^{(B,A)}\,\right]
+\end{equation}
+여기서 $j_i^{(A,B)}$는 $i$번째 문항을 A, B 순서로 제시했을 때 선택된 응답이다. 또한 판정이 일관되지 않은 문항에서 첫 번째로 제시된 응답을 고른 비율을 첫 위치 선호율로 보고한다.
+
+\textbf{한국어·영어 격차(RQ3).} 각 심판 구성에서 영어 정확도와 한국어 정확도의 차이를 구하고, FP16 대비 양자화 후 이 차이가 커지는지를 비교한다.
+
+모든 지표는 1,000회 부트스트랩으로 95\% 신뢰구간을 구하고, FP16과 양자화 모델 간 차이는 대응 부트스트랩으로 검정한다.
+
+\subsubsection{실험 환경}
+주요 실험은 NVIDIA GeForce RTX 4060 Laptop GPU(VRAM 8GB)와 시스템 메모리 32GB(DDR5)를 갖춘 노트북에서 llama.cpp CUDA 백엔드로 수행하였다. VRAM에 모두 올라가지 않는 구성(3B·4B의 FP16, 8B의 FP16·Q8\_0)은 Kaggle의 NVIDIA T4 GPU 2개 환경에서 같은 버전의 llama.cpp를 CUDA로 빌드하여 실행하였다. 따라서 모든 구성에서 모델 전체를 GPU에 올리고 같은 연산 백엔드를 사용하였다. \todo{llama.cpp 릴리스 태그 기록(configs/llama\_cpp.lock.json)} 전체 평가 호출 수는 심판 구성당 약 \val{5,200}회, 총 \val{약 125,000}회이며, 총 소요 시간은 \val{약 OO}시간이었다.
+
+\subsection{실험 결과}
+
+\begin{table*}[t]
+\centering
+\caption{모델과 정밀도별 인간 판정 일치도 (KUDGE Original). 점수형 정확도(Acc.)와 피어슨 상관(r), 쌍대 비교 정확도(Pair), 형식 오류율(Err.). 파란색은 임시값.}
+\label{tab:agreement}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l cccc cccc cccc cccc}
+\toprule
+ & \multicolumn{4}{c}{FP16} & \multicolumn{4}{c}{Q8\_0} & \multicolumn{4}{c}{Q4\_K\_M} & \multicolumn{4}{c}{Q3\_K\_M} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}\cmidrule(lr){14-17}
+모델 & Acc. & r & Pair & Err. & Acc. & r & Pair & Err. & Acc. & r & Pair & Err. & Acc. & r & Pair & Err. \\
+\midrule
+Qwen3-1.7B   & \val{31.2} & \val{.21} & \val{58.4} & \val{4.1} & \val{31.0} & \val{.21} & \val{58.1} & \val{4.3} & \val{29.5} & \val{.18} & \val{55.9} & \val{6.0} & \val{26.8} & \val{.12} & \val{51.7} & \val{11.2} \\
+Qwen3-4B     & \val{38.6} & \val{.35} & \val{67.2} & \val{1.2} & \val{38.4} & \val{.35} & \val{67.0} & \val{1.2} & \val{36.9} & \val{.32} & \val{65.3} & \val{1.9} & \val{33.0} & \val{.26} & \val{59.8} & \val{4.7} \\
+Qwen3-8B     & \val{43.5} & \val{.44} & \val{73.9} & \val{0.6} & \val{43.4} & \val{.44} & \val{73.8} & \val{0.6} & \val{42.2} & \val{.42} & \val{72.0} & \val{0.9} & \val{38.7} & \val{.36} & \val{66.5} & \val{2.8} \\
+EXAONE-3.5-2.4B & \val{36.1} & \val{.30} & \val{64.7} & \val{1.8} & \val{36.0} & \val{.30} & \val{64.5} & \val{1.8} & \val{34.2} & \val{.27} & \val{62.0} & \val{2.6} & \val{30.4} & \val{.20} & \val{56.3} & \val{6.9} \\
+Llama-3.2-3B & \val{33.4} & \val{.25} & \val{61.0} & \val{3.5} & \val{33.3} & \val{.25} & \val{60.8} & \val{3.6} & \val{31.0} & \val{.22} & \val{58.2} & \val{5.1} & \val{27.9} & \val{.15} & \val{53.4} & \val{9.8} \\
+Gemma-3-4B   & \val{37.9} & \val{.33} & \val{66.1} & \val{1.0} & \val{37.8} & \val{.33} & \val{65.9} & \val{1.1} & \val{36.0} & \val{.30} & \val{63.7} & \val{1.6} & \val{32.1} & \val{.24} & \val{58.0} & \val{4.4} \\
+\midrule
+무작위 기준 & 30.86 & -- & 50.0 & -- & \multicolumn{12}{c}{} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsubsection{인간 판정 일치도 (RQ1)}
+표~2는 심판 구성별 일치도를 보여준다. \val{Q8\_0은 모든 모델에서 FP16과 통계적으로 유의한 차이가 없었다. Q4\_K\_M은 FP16 대비 쌍대 비교 정확도를 평균 2.1\%p 낮추었으며, Q3\_K\_M에서는 평균 7.8\%p 하락하였다.} \val{정밀도보다 모델 크기의 영향이 더 커서, Q4\_K\_M으로 양자화한 Qwen3-8B(72.0\%)가 FP16 Qwen3-4B(67.2\%)보다 높은 정확도를 보였다.} 이는 같은 메모리 예산이라면 \val{더 작은 모델을 원래 정밀도로 쓰기보다 더 큰 모델을 4비트로 양자화해 쓰는 편이 유리할 수 있음}을 시사한다. 또한 \val{가장 작은 Qwen3-1.7B는 점수형 정확도가 무작위 기준(30.86\%)과 비슷하여} 한국어 점수형 심판으로 쓰기 어려웠다.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=5.2cm,
+  xlabel={정밀도}, ylabel={쌍대 비교 정확도 (\%)},
+  symbolic x coords={FP16,Q8\_0,Q4\_K\_M,Q3\_K\_M},
+  xtick=data, ymin=48, ymax=78,
+  legend style={font=\scriptsize, at={(0.5,-0.3)}, anchor=north, legend columns=4},
+  tick label style={font=\scriptsize}, label style={font=\small},
+  grid=major, grid style={gray!25}]
+\addplot[blue, mark=*] coordinates {(FP16,73.9) (Q8\_0,73.8) (Q4\_K\_M,72.0) (Q3\_K\_M,66.5)};
+\addplot[blue, dashed, mark=square*] coordinates {(FP16,67.2) (Q8\_0,67.0) (Q4\_K\_M,65.3) (Q3\_K\_M,59.8)};
+\addplot[blue, dotted, mark=triangle*] coordinates {(FP16,58.4) (Q8\_0,58.1) (Q4\_K\_M,55.9) (Q3\_K\_M,51.7)};
+\addplot[gray, thick] coordinates {(FP16,50) (Q3\_K\_M,50)};
+\legend{Qwen3-8B, Qwen3-4B, Qwen3-1.7B, 무작위}
+\end{axis}
+\end{tikzpicture}
+\caption{Qwen3 계열의 크기·정밀도별 쌍대 비교 정확도 (임시값)}
+\label{fig:qwen}
+\end{figure}
+
+\subsubsection{위치 편향 (RQ2)}
+표~3은 응답 순서를 바꾸었을 때의 위치 일관성을 보여준다. \val{위치 일관성은 모델 크기가 작을수록 낮았으며(Qwen3-8B 81.3\%, Qwen3-1.7B 52.6\%), 양자화 수준이 낮아질수록 추가로 떨어졌다.} \val{판정이 일관되지 않은 문항에서 소형 모델은 첫 번째 응답을 고르는 경향(첫 위치 선호율 70\% 이상)을 보였다.} 따라서 소형 심판을 쓸 때는 순서를 바꾸어 두 번 평가하고 판정이 엇갈리면 무승부로 처리하는 보정이 필요하다.
+
+\begin{table}[t]
+\centering
+\caption{정밀도별 위치 일관성(PC, \%). 파란색은 임시값.}
+\label{tab:position}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+모델 & FP16 & Q8\_0 & Q4\_K\_M & Q3\_K\_M \\
+\midrule
+Qwen3-1.7B   & \val{52.6} & \val{52.1} & \val{49.8} & \val{44.3} \\
+Qwen3-4B     & \val{70.4} & \val{70.2} & \val{67.5} & \val{61.0} \\
+Qwen3-8B     & \val{81.3} & \val{81.1} & \val{79.4} & \val{73.2} \\
+EXAONE-3.5-2.4B & \val{66.8} & \val{66.5} & \val{63.9} & \val{57.4} \\
+Llama-3.2-3B & \val{58.7} & \val{58.5} & \val{55.6} & \val{49.1} \\
+Gemma-3-4B   & \val{69.5} & \val{69.3} & \val{66.8} & \val{60.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{한국어·영어 격차 (RQ3)}
+표~4는 KUDGE Challenge Easy 부분집합에서 영어와 한국어 정확도의 차이를 보여준다. \todo{Hard 부분집합 결과도 본문 또는 부록에 추가} \val{FP16에서 한국어 정확도는 영어보다 평균 4.2\%p 낮았고, Q3\_K\_M에서는 그 차이가 평균 8.9\%p로 커졌다.} \val{이는 양자화가 비라틴 문자 언어에 더 해롭다는 기존 보고[8]가 심판 역할에서도 나타남을 보여준다.} 단, 한국어와 영어 문항 수가 조금 다르고 한국어 문항은 번역본이므로, 번역 품질이 결과에 영향을 주었을 수 있다.
+
+\begin{table}[t]
+\centering
+\caption{Challenge Easy에서 영어 대비 한국어 정확도 차이(\%p, 영어$-$한국어). 값이 클수록 한국어가 불리. 파란색은 임시값.}
+\label{tab:gap}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+모델 & FP16 & Q8\_0 & Q4\_K\_M & Q3\_K\_M \\
+\midrule
+Qwen3-4B     & \val{3.8} & \val{3.9} & \val{5.1} & \val{8.4} \\
+Qwen3-8B     & \val{2.9} & \val{2.9} & \val{3.6} & \val{6.2} \\
+EXAONE-3.5-2.4B & \val{1.5} & \val{1.6} & \val{2.4} & \val{5.0} \\
+Llama-3.2-3B & \val{7.2} & \val{7.3} & \val{8.8} & \val{13.1} \\
+\midrule
+평균 & \val{4.2} & \val{4.3} & \val{5.5} & \val{8.9} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{논의}
+실험 결과를 바탕으로 저자원 환경에서 한국어 심판을 고르는 기준을 다음과 같이 정리할 수 있다. \val{(1) 메모리가 허락하는 한 가장 큰 모델을 Q4\_K\_M으로 쓴다. (2) 3비트 양자화는 피한다. (3) 쌍대 비교는 순서를 바꾸어 두 번 평가한다. (4) 2B 이하 모델은 점수형 평가에 쓰지 않는다.} 다만 가장 좋은 소형 심판도 \val{쌍대 비교 정확도 72.0\%}로, KUDGE 원 논문[5]에 보고된 대형 심판보다 낮을 수 있으므로 중요한 평가에서는 사람의 검토를 병행해야 한다. \todo{원 논문의 대형 모델 수치와 직접 비교}
+
+% ============================================================
+\section{결\hspace{1em}론}
+% ============================================================
+\subsection{연구 요약}
+본 연구는 개인용 컴퓨터에서 실행할 수 있는 소형·양자화 LLM 심판이 한국어 응답을 얼마나 믿을 만하게 평가하는지를 KUDGE 인간 판정을 기준으로 분석하였다. \val{8비트 양자화는 심판 신뢰도에 거의 영향을 주지 않았고, 4비트는 작은 하락에 그쳤으나, 3비트에서는 일치도와 위치 일관성이 크게 떨어졌다. 또한 양자화로 인한 하락은 영어보다 한국어에서 컸다.} 이 결과는 비용과 자원이 제한된 연구자가 한국어 평가용 심판을 고를 때 실증적 근거로 쓰일 수 있다.
+
+\subsection{한계 및 향후 연구}
+본 연구에는 다음과 같은 한계가 있다. 첫째, 평가 프롬프트로 KUDGE 공식 프롬프트 하나만 사용하였으므로 프롬프트 형식이나 언어가 바뀌면 결과가 달라질 수 있다. 둘째, 양자화 방식으로 llama.cpp의 GGUF 형식만 사용하였고, 노트북 GPU에 들어가지 않는 일부 구성은 다른 GPU(T4)에서 실행하였다. 셋째, KUDGE의 지시문은 90개로 주제 범위가 제한적이며, 한국어·영어 비교에 쓴 한국어 문항은 번역본이다. 넷째, 자기 응답 선호[4]와 응답 길이에 따른 편향은 분석하지 않았다. 향후에는 한국어 데이터로 보정하는 양자화(imatrix)가 심판 신뢰도를 회복시키는지, 그리고 위치 편향 보정 기법이 소형 심판에서 얼마나 효과적인지를 연구하고자 한다.
+
+% ============================================================
+%  참고문헌 (양식 형식: [번호] 저자, “제목”, 학술지/학회, Vol., No., pp., 연도.)
+%  ※ 모든 항목은 2026-12-07에 arXiv/ACL Anthology 원문 페이지에서 서지를 확인함.
+% ============================================================
+\onecolumn\twocolumn  % 양식처럼 참고문헌을 새 쪽에서 시작 (원하지 않으면 이 줄 삭제)
+\begin{center}{\fontsize{11}{15}\selectfont\bfseries 참고문헌}\end{center}
+{\small\raggedright
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em,itemsep=2pt]
+\item L. Zheng, W.-L. Chiang, Y. Sheng, et al., “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena”, Advances in Neural Information Processing Systems 36 (Datasets and Benchmarks Track), 2023. arXiv:2306.05685.
+\item P. Wang, L. Li, L. Chen, et al., “Large Language Models are not Fair Evaluators”, arXiv preprint arXiv:2305.17926, 2023.
+\item L. Shi, C. Ma, W. Liang, X. Diao, W. Ma, and S. Vosoughi, “Judging the Judges: A Systematic Study of Position Bias in LLM-as-a-Judge”, AACL-IJCNLP 2025, arXiv:2406.07791, 2024.
+\item A. Panickssery, S. R. Bowman, and S. Feng, “LLM Evaluators Recognize and Favor Their Own Generations”, arXiv preprint arXiv:2404.13076, 2024.
+\item G. Son, H. Ko, H. Lee, Y. Kim, and S. Hong, “LLM-as-a-Judge \& Reward Model: What They Can and Cannot Do”, arXiv preprint arXiv:2409.11239, 2024.
+\item S. Han and M. Kim, “Same Rule, Different Verdicts: Rubric Language and Clause Structure in LLM Judges for Korean Support Dialogues”, arXiv preprint arXiv:2611.04091, 2026.
+\item S. Kim, J. Suk, S. Longpre, et al., “Prometheus 2: An Open Source Language Model Specialized in Evaluating Other Language Models”, arXiv preprint arXiv:2405.01535, 2024.
+\item K. Marchisio, S. Dash, H. Chen, D. Aumiller, A. Üstün, S. Hooker, and S. Ruder, “How Does Quantization Affect Multilingual LLMs?”, Findings of the Association for Computational Linguistics: EMNLP 2024, pp. 15928-15947, 2024. DOI: 10.18653/v1/2024.findings-emnlp.935.
+\item G. Gerganov et al., llama.cpp, GitHub, \url{https://github.com/ggml-org/llama.cpp}, 방문 2026. 12. 07.
+\item J. Cohen, “A Coefficient of Agreement for Nominal Scales”, Educational and Psychological Measurement, Vol. 20, No. 1, pp. 37-46, 1960.
+\item HAE-RAE, KUDGE Dataset, Hugging Face, \url{https://huggingface.co/datasets/HAERAE-HUB/KUDGE}, 방문 2026. 12. 07.
+\end{enumerate}
+}
+
+\vspace{6mm}
+% ---------- 감사의 말 (선택사항) ----------
+\noindent{\small * 감사의 말 (선택사항)\\
+\todo{지도해 주신 선생님께 드리는 감사의 말. 필요 없으면 이 블록 삭제}\par}
+
+% ---------- 연구비 지원 표기 (선택사항: 표기 시 게재료 150,000원 부과) ----------
+% \noindent{\small * 연구비 지원 표기\\ 이 연구는 ...의 연구비 지원(과제번호: ...)에 의해 이루어졌음을 밝힙니다.\par}
+
+\vspace{6mm}
+\begin{center}{\fontsize{11}{15}\selectfont\bfseries 저자정보}\end{center}
+\vspace{2mm}
+{\small
+\noindent\textbf{백재민}\ \ 제1저자\\
+\KorAffil\\
+e-mail: \todo{이메일}
+
+\vspace{4mm}
+\noindent\textbf{\todo{공동저자1}}\ \ 공동저자\\
+\KorAffil\\
+e-mail: \todo{이메일}
+
+\vspace{4mm}
+\noindent\textbf{\todo{공동저자2}}\ \ 교신저자 \todo{교신저자를 학생/지도교사 중 누구로 할지 확인}\\
+\KorAffil\\
+e-mail: \todo{이메일}
+\par}
+
+\end{document}

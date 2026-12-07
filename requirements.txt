@@ -1,0 +1,10 @@
+requests>=2.31
+pyyaml>=6.0
+numpy>=1.26
+pandas>=2.1
+tqdm>=4.66
+tabulate>=0.9
+matplotlib>=3.8
+huggingface_hub>=0.24
+# GGUF 변환용 패키지(torch, transformers 등)는 `python ksj.py setup` 이
+# llama.cpp 의 requirements-convert_hf_to_gguf.txt 로 따로 설치합니다.

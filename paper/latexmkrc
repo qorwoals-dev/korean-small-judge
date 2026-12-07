@@ -1,0 +1,1 @@
+$pdf_mode = 5;  # XeLaTeX로 컴파일 (kotex + Noto CJK 글꼴 사용)

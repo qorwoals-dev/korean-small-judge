@@ -1,0 +1,48 @@
+"""GPU 없이 돌아가는 자체 검사: 판정 추출과 순서 바꾸기, 지표 계산."""
+from __future__ import annotations
+
+import numpy as np
+
+from .analyze import pair_metrics, pointwise_metrics
+from .data import pair_contents, swap_pair_prompt
+from .parse import parse_pairwise, parse_pointwise, parse_pointwise_lenient
+
+
+def run_selftest(verbose: bool = True) -> None:
+    # 판정 추출
+    assert parse_pointwise("Feedback: good.\n[RESULT] 4") == 4
+    assert parse_pointwise("[RESULT] 2 ... [RESULT]5") == 5
+    assert parse_pointwise("<think>[RESULT] 1</think>\nFeedback ... [RESULT] 3") == 3
+    assert parse_pointwise("점수는 4점입니다") is None
+    assert parse_pointwise_lenient("따라서, 4점입니다. (4)") == 4
+    assert parse_pointwise_lenient("Feedback ... Score: 2") == 2
+    assert parse_pointwise_lenient("[RESULT] 3") == 3
+    assert parse_pairwise("explanation... [[B]]") == "B"
+    assert parse_pairwise("[[A]] vs [[B]] final: [[A]]") == "A"
+    assert parse_pairwise("<think>\n\n</think>\n\nA is better. [[A]]") == "A"
+    assert parse_pairwise("[[C]]") is None
+
+    # 순서 바꾸기
+    q = "Judge.\n\n### Instruction: \n Q\n\n### Response A: \n first answer\n\n### Response B: \n second answer"
+    s = swap_pair_prompt(q)
+    assert pair_contents(s) == ("second answer", "first answer"), pair_contents(s)
+    assert swap_pair_prompt(s) == q
+
+    # 지표
+    g = np.array([1.0, 3.5, 5.0])
+    p = np.array([1.0, 3.0, np.nan])
+    m = pointwise_metrics(g, p)
+    assert abs(m["pt_acc"] - 2 / 3) < 1e-9 and abs(m["pt_acc_parsed"] - 1.0) < 1e-9
+    gold = np.array(["A", "B", "A"], dtype=object)
+    po = np.array(["A", "A", None], dtype=object)       # 문항1 정답, 문항2 오답, 문항3 실패
+    ps = np.array(["B", "A", "B"], dtype=object)        # 뒤바꾼 순서: 문항1 일관, 문항2 'A' 두 번(첫 자리 선호)
+    pm = pair_metrics(gold, po, ps, "x")
+    assert abs(pm["x_acc_orig"] - 1 / 3) < 1e-9
+    assert abs(pm["x_pc"] - 1 / 3) < 1e-9 and abs(pm["x_pc_parsed"] - 0.5) < 1e-9
+    assert pm["x_first_pos"] == 1.0
+    if verbose:
+        print("자체 검사 통과")
+
+
+if __name__ == "__main__":
+    run_selftest()
