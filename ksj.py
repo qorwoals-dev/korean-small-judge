@@ -173,6 +173,11 @@ def cmd_analyze(a):
         print((RESULTS_DIR / "summary" / "tables.md").read_text(encoding="utf-8"))
 
 
+def cmd_inspect(_a):
+    from ksjlib.inspect_fail import inspect
+    inspect()
+
+
 def main():
     p = argparse.ArgumentParser(description="로컬 소형 LLM 심판 한국어 신뢰도 실험")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -215,6 +220,8 @@ def main():
     s = sub.add_parser("status", help="진행 상황")
     s.add_argument("--target", choices=["local", "cloud", "all"], default="all")
     s.set_defaults(fn=cmd_status)
+
+    sub.add_parser("inspect", help="판정 추출 실패 원인 진단").set_defaults(fn=cmd_inspect)
 
     s = sub.add_parser("analyze", help="결과 분석")
     s.add_argument("--results", default=None, help="결과 폴더 (기본: results/raw)")
