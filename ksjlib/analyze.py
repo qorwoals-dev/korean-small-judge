@@ -21,13 +21,14 @@ import pandas as pd
 
 from .config import EXP, MODELS, RESULTS_DIR, ROOT, log
 from .data import load_task
-from .parse import parse_pointwise_lenient
+from .parse import parse as parse_verdict
 
 SUMMARY = RESULTS_DIR / "summary"
+MODE = "strict"
 
 
 # ------------------------------------------------------------------ 결과 읽기
-def _load_raw(path: Path) -> pd.DataFrame:
+def _load_raw(path: Path, mode: str | None = None) -> pd.DataFrame:
     rows = []
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -42,7 +43,11 @@ def _load_raw(path: Path) -> pd.DataFrame:
     df["_ok"] = df["error_kind"].isna()
     df["_ord"] = np.arange(len(df))
     df = df.sort_values(["_ok", "_ord"]).groupby("id", as_index=False).tail(1)
-    return df.drop(columns=["_ok", "_ord"]).set_index("id")
+    df = df.drop(columns=["_ok", "_ord"]).set_index("id")
+    if mode is not None and "raw" in df.columns:  # 저장된 원문에서 판정을 다시 추출
+        task = path.stem
+        df["pred"] = [parse_verdict(task, r, mode) for r in df["raw"]]
+    return df
 
 
 def discover(results_root: Path) -> list[tuple[str, str, Path]]:
@@ -63,18 +68,12 @@ def _pearson(x, y):
     return float(np.corrcoef(x, y)[0, 1])
 
 
-def pointwise_arrays(df: pd.DataFrame, items: list[dict], lenient: bool = False):
+def pointwise_arrays(df: pd.DataFrame, items: list[dict]):
     gold = np.array([r["gold"] for r in items], dtype=float)
     vals = []
     for r in items:
-        if r["id"] not in df.index:
-            vals.append(np.nan)
-        elif lenient:
-            v = parse_pointwise_lenient(df["raw"].get(r["id"]))
-            vals.append(np.nan if v is None else v)
-        else:
-            v = df["pred"].get(r["id"])
-            vals.append(np.nan if v is None else v)
+        v = df["pred"].get(r["id"]) if r["id"] in df.index else None
+        vals.append(np.nan if v is None or (isinstance(v, float) and np.isnan(v)) else v)
     pred = np.array(vals, dtype=float)
     present = np.array([r["id"] in df.index for r in items])
     return gold, pred, present
@@ -163,8 +162,10 @@ def boot_ci(stat_fn, n, B, rng):
 
 
 # ------------------------------------------------------------------ 메인
-def analyze(results_root: Path | None = None, summary_dir: Path | None = None) -> pd.DataFrame:
-    global SUMMARY
+def analyze(results_root: Path | None = None, summary_dir: Path | None = None,
+            mode: str = "strict") -> pd.DataFrame:
+    global SUMMARY, MODE
+    MODE = mode
     results_root = results_root or RESULTS_DIR / "raw"
     SUMMARY = summary_dir or (RESULTS_DIR / "summary")
     SUMMARY.mkdir(parents=True, exist_ok=True)
@@ -185,7 +186,7 @@ def analyze(results_root: Path | None = None, summary_dir: Path | None = None) -
         # 점수형
         p = d / "pointwise.jsonl"
         if p.exists():
-            df = _load_raw(p)
+            df = _load_raw(p, mode)
             gold, pred, present = pointwise_arrays(df, items["pointwise"])
             row["pt_coverage"] = float(present.mean())
             if present.any():
@@ -196,14 +197,11 @@ def analyze(results_root: Path | None = None, summary_dir: Path | None = None) -
                 lo, hi = boot_ci(lambda ix: _pearson(g[ix][~np.isnan(pr[ix])], pr[ix][~np.isnan(pr[ix])]),
                                  len(g), B, rng)
                 row["pt_pearson_lo"], row["pt_pearson_hi"] = lo, hi
-                _, pl, _ = pointwise_arrays(df, items["pointwise"], lenient=True)
-                ml = pointwise_metrics(g, pl[present])
-                row["pt_acc_lenient"], row["pt_fail_lenient"] = ml["pt_acc"], ml["pt_fail"]
                 arr["pt"] = (np.array([r["id"] for r, ok in zip(items["pointwise"], present) if ok]), g, pr)
         # 쌍대 비교형
         p = d / "pairwise.jsonl"
         if p.exists():
-            df = _load_raw(p)
+            df = _load_raw(p, mode)
             gold, po, ps, _, keys = pair_arrays(df, items["pairwise"])
             present = np.array([(f"{k}-AB" in df.index) and (f"{k}-BA" in df.index) for k in keys])
             row["pa_coverage"] = float(present.mean())
@@ -217,7 +215,7 @@ def analyze(results_root: Path | None = None, summary_dir: Path | None = None) -
         # Challenge (언어 × 난이도)
         p = d / "challenge.jsonl"
         if p.exists():
-            df = _load_raw(p)
+            df = _load_raw(p, mode)
             gold, po, ps, meta, keys = pair_arrays(df, items["challenge"])
             present = np.array([(f"{k}-AB" in df.index) and (f"{k}-BA" in df.index) for k in keys])
             subsets = np.array([m["subset"] for m in meta])
@@ -318,7 +316,7 @@ def _r(x):
 
 
 def _write_tables(res: pd.DataFrame, diffs: pd.DataFrame) -> None:
-    cols = ["display", "quant", "pt_acc", "pt_acc_parsed", "pt_acc_lenient", "pt_pearson", "pt_fail", "pa_acc", "pa_acc_orig_parsed",
+    cols = ["display", "quant", "pt_acc", "pt_acc_parsed", "pt_pearson", "pt_fail", "pa_acc", "pa_acc_orig_parsed",
             "pa_pc", "pa_first_pos", "pa_fail", "gap_easy", "gap_hard"]
     t = res[[c for c in cols if c in res.columns]].copy()
     for c in t.columns:
@@ -326,9 +324,11 @@ def _write_tables(res: pd.DataFrame, diffs: pd.DataFrame) -> None:
             t[c] = t[c].map(lambda v: _pct(v))
     if "pt_pearson" in t:
         t["pt_pearson"] = t["pt_pearson"].map(_r)
-    lines = ["# 실험 결과 요약", "",
+    mode_note = ("판정 추출: **strict** (KUDGE 공식 형식만 인정 — 형식 준수까지 포함한 신뢰도)"
+                 if MODE == "strict" else
+                 "판정 추출: **robust** (형식을 조금 어긴 명시적 판정도 인정 — 판단 능력 자체)")
+    lines = ["# 실험 결과 요약", "", mode_note, "",
              "- pt_acc: 점수형 정확도(|차이|≤0.5, 판정 실패=오답), pt_acc_parsed: KUDGE 방식(실패 제외)",
-             "- pt_acc_lenient: 형식을 어긴 출력('4점', 'Score: 4' 등)도 점수로 인정한 보조 지표",
              "- pa_acc: 쌍대 비교 정확도(두 순서 평균, 실패=오답), pa_acc_orig_parsed: KUDGE 방식",
              "- pa_pc: 위치 일관성, pa_first_pos: 비일관 문항 중 첫 번째 응답 선택 비율",
              "- gap_easy/hard: Challenge 영어 정확도 − 한국어 정확도 (%p)", "",
@@ -415,3 +415,43 @@ def _write_kudge_reference() -> None:
     src = ROOT / "third_party" / "kudge" / "reference_results.csv"
     if src.exists():
         (SUMMARY / "kudge_reference.csv").write_bytes(src.read_bytes())
+
+
+# ------------------------------------------------------------------ 형식 준수 · robust 추출 검증
+def format_report(results_root: Path | None = None, out_dir: Path | None = None, n_audit: int = 60) -> None:
+    """strict 와 robust 의 판정 실패율을 나란히 보여 주고, robust 로만 추출된 사례를 무작위로 모은다."""
+    results_root = results_root or RESULTS_DIR / "raw"
+    out_dir = out_dir or RESULTS_DIR / "summary"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fence = "`" * 3
+    rows, audit = [], []
+    rng = np.random.default_rng(0)
+    for m, q, d in discover(results_root):
+        for task in ("pointwise", "pairwise", "challenge"):
+            p = d / f"{task}.jsonl"
+            if not p.exists():
+                continue
+            df = _load_raw(p)
+            raws = list(df["raw"]) if "raw" in df.columns else [None] * len(df)
+            strict = [parse_verdict(task, r, "strict") for r in raws]
+            robust = [parse_verdict(task, r, "robust") for r in raws]
+            n = len(df)
+            fs = sum(v is None for v in strict) / n
+            fr = sum(v is None for v in robust) / n
+            trunc = float((df["finish_reason"] == "length").mean()) if "finish_reason" in df.columns else np.nan
+            disagree = sum(a is not None and b is not None and a != b for a, b in zip(strict, robust))
+            rows.append({"model": m, "quant": q, "task": task, "n": n,
+                         "fail_strict": round(100 * fs, 1), "fail_robust": round(100 * fr, 1),
+                         "truncated_512": round(100 * trunc, 1), "strict_robust_disagree": disagree})
+            only = [i for i, (a, b) in enumerate(zip(strict, robust)) if a is None and b is not None]
+            for i in rng.permutation(only)[:3]:
+                raw = raws[i]
+                audit.append((m, q, task, df.index[i], robust[i], raw[-220:] if isinstance(raw, str) else ""))
+    pd.DataFrame(rows).to_csv(out_dir / "format_compliance.csv", index=False, encoding="utf-8-sig")
+    order = rng.permutation(len(audit))
+    lines = ["# robust 추출 검증용 표본", "",
+             "strict 로는 실패했고 robust 로만 추출된 사례입니다. '추출값'이 출력 끝의 실제 판정과 같은지 확인하세요.", ""]
+    for k in order[:n_audit]:
+        m, q, task, rid, val, tail = audit[k]
+        lines += [f"## {m}/{q}/{task} {rid} → 추출값 **{val}**", fence, "…" + tail.replace(fence, "'" * 3), fence, ""]
+    (out_dir / "robust_audit.md").write_text("\n".join(lines), encoding="utf-8")

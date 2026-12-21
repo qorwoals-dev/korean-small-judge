@@ -121,9 +121,9 @@ def cmd_pilot(a):
     spi = {t["task"]: t.get("s_per_item") for t in res["tasks"] if t.get("s_per_item")}
     print("\n===== 파일럿 결과 =====")
     from ksjlib.analyze import analyze
-    df = analyze(root, summary_dir=root / "summary")
+    df = analyze(root, summary_dir=root / "summary", mode="robust")
     if not df.empty:
-        cols = [c for c in ("pt_acc", "pt_acc_lenient", "pt_fail", "pa_acc", "pa_pc", "pa_fail") if c in df.columns]
+        cols = [c for c in ("pt_acc", "pt_fail", "pa_acc", "pa_pc", "pa_fail") if c in df.columns]
         print(df[["display", "quant"] + cols].to_string(index=False))
     n = {t: len(load_task(t)) for t in EXP["tasks"]}
     base_b = m["params_b"]
@@ -166,11 +166,16 @@ def cmd_status(a):
 
 
 def cmd_analyze(a):
-    from ksjlib.analyze import analyze
     from pathlib import Path
-    df = analyze(Path(a.results) if a.results else None)
-    if not df.empty:
-        print((RESULTS_DIR / "summary" / "tables.md").read_text(encoding="utf-8"))
+    from ksjlib.analyze import analyze, format_report
+    root = Path(a.results) if a.results else None
+    base = RESULTS_DIR / "summary"
+    for mode in ("strict", "robust"):
+        log(f"--- 판정 추출 방식: {mode} ---")
+        analyze(root, summary_dir=base / mode, mode=mode)
+    format_report(root, base)
+    print((base / "robust" / "tables.md").read_text(encoding="utf-8"))
+    log(f"결과: {base / 'strict'} (공식 형식), {base / 'robust'} (판단 능력), {base / 'format_compliance.csv'}")
 
 
 def cmd_inspect(_a):

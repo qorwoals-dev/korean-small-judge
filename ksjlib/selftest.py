@@ -5,7 +5,7 @@ import numpy as np
 
 from .analyze import pair_metrics, pointwise_metrics
 from .data import pair_contents, swap_pair_prompt
-from .parse import parse_pairwise, parse_pointwise, parse_pointwise_lenient
+from .parse import parse_pairwise, parse_pairwise_robust, parse_pointwise, parse_pointwise_robust
 
 
 def run_selftest(verbose: bool = True) -> None:
@@ -14,14 +14,26 @@ def run_selftest(verbose: bool = True) -> None:
     assert parse_pointwise("[RESULT] 2 ... [RESULT]5") == 5
     assert parse_pointwise("<think>[RESULT] 1</think>\nFeedback ... [RESULT] 3") == 3
     assert parse_pointwise("점수는 4점입니다") is None
-    assert parse_pointwise_lenient("따라서, 4점입니다. (4)") == 4
-    assert parse_pointwise_lenient("Feedback ... Score: 2") == 2
-    assert parse_pointwise_lenient("[RESULT] 3") == 3
+    # robust: 실제 실패 출력에서 가져온 형식들
+    R = parse_pointwise_robust
+    assert R("Feedback: ... 부족합니다. [3]") == 3                      # Gemma, Qwen3-4B
+    assert R("Feedback: ...필요합\n\n**RESULT**: 3") == 3              # EXAONE
+    assert R("...설득\n\n**RESULT: 4**") == 4
+    assert R("<think>\n\n</think>\n\nRESULT: 3") == 3                # Qwen3-1.7B Q3
+    assert R("Feedback: ... 있는가?\n\nScore 4") == 4                  # Llama
+    assert R("Feedback: ...\n\nScore: 3") == 3
+    assert R("따라서 4점입니다.") == 4 and R("[RESULT] 2") == 2 and R(float("nan")) is None
+    assert R("Feedback: 설명이 3가지 측면에서 부족하다.") is None
+    P = parse_pairwise_robust
+    assert P("... clearly better.\n\n[B]") == "B" and P("[Response A]") == "A"
+    assert P("conclude that:\n\n[ANSWER] B") == "B" and P("[VERDICT]\n\n[Response B]") == "B"
+    assert P("### Final Verdict:\n[[C]]") is None and P("Response A is better.") is None
+    assert P("[[A]]") == "A"
     assert parse_pairwise("explanation... [[B]]") == "B"
     assert parse_pairwise("[[A]] vs [[B]] final: [[A]]") == "A"
     assert parse_pairwise("<think>\n\n</think>\n\nA is better. [[A]]") == "A"
     assert parse_pairwise("[[C]]") is None
-    assert parse_pointwise_lenient(float("nan")) is None and parse_pairwise(None) is None
+    assert parse_pointwise(float("nan")) is None and parse_pairwise(None) is None
 
     # 순서 바꾸기
     q = "Judge.\n\n### Instruction: \n Q\n\n### Response A: \n first answer\n\n### Response B: \n second answer"

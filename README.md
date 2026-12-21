@@ -105,16 +105,27 @@ python ksj.py run --target local --cleanup
 > 또는 이전 버전 Output 을 Add Input 으로 붙이고 `PREV_RESULTS` 를 지정해 이어 돌리세요.
 
 ## 5. 분석과 논문 반영
-`run_analyze.bat` 을 더블클릭하면 `results\summary\` 에 다음이 생깁니다.
+`run_analyze.bat` 을 더블클릭하면 판정 추출 방식 두 가지로 각각 분석합니다.
+
+| 폴더 / 파일 | 내용 |
+|---|---|
+| `results\summary\strict\` | KUDGE 공식 형식(`[RESULT] N`, `[[A]]`)만 판정으로 인정 → **형식 준수까지 포함한 신뢰도** |
+| `results\summary\robust\` | 출력 끝의 명시적 판정 표지(`**RESULT**: 3`, `Score: 4`, 끝의 `[3]`, `[Response A]` 등)도 인정 → **판단 능력 자체** |
+| `results\summary\format_compliance.csv` | 구성·과제별 strict/robust 판정 실패율, 512토큰 잘림 비율 |
+| `results\summary\robust_audit.md` | robust 로만 추출된 사례 표본 — 추출이 맞는지 사람이 확인하는 용도 |
+
+각 폴더 안의 파일:
 
 | 파일 | 내용 |
 |---|---|
 | `tables.md` | 사람이 읽는 요약표 |
 | `metrics.csv` | 구성별 전체 지표 + 95% 부트스트랩 신뢰구간 |
 | `diff_vs_baseline.csv` | F16 대비 차이와 유의성(대응 부트스트랩) |
-| `paper_tab_agreement.tex` / `paper_tab_position.tex` / `paper_tab_langgap.tex` | 논문 표 2·3·4 의 본문 행 (그대로 복사해 붙여넣기) |
+| `paper_tab_*.tex` | 논문 표 2·3·4 의 본문 행 |
 | `fig_qwen3_pairwise.png`, `fig_qwen3_pairwise_pgfplots.tex` | 논문 그림 1 |
 | `kudge_reference.csv` | KUDGE 원 논문의 대형 심판 결과 (논의용, 설정이 달라 직접 비교 주의) |
+
+판정 실패 원인을 보려면 `python ksj.py inspect` → `results\summary\fail_samples.md`.
 
 논문 원고는 `paper/main.tex` (Overleaf 용, XeLaTeX)에 있습니다.
 
