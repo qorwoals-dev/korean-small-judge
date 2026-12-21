@@ -14,8 +14,9 @@ _POINT = re.compile(r"\[RESULT\]\s*\(?\s*([1-5])")
 _PAIR = re.compile(r"\[\[\s*([AB])\s*\]\]")
 
 
-def strip_think(text: str | None) -> str:
-    if not text:
+def strip_think(text) -> str:
+    # 서버 오류 등으로 출력이 없으면 None 또는 NaN(float) 이 들어올 수 있음
+    if not isinstance(text, str) or not text:
         return ""
     text = _THINK.sub("", text)
     if "</think>" in text:  # 여는 태그 없이 닫는 태그만 있는 경우

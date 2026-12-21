@@ -21,6 +21,7 @@ def run_selftest(verbose: bool = True) -> None:
     assert parse_pairwise("[[A]] vs [[B]] final: [[A]]") == "A"
     assert parse_pairwise("<think>\n\n</think>\n\nA is better. [[A]]") == "A"
     assert parse_pairwise("[[C]]") is None
+    assert parse_pointwise_lenient(float("nan")) is None and parse_pairwise(None) is None
 
     # 순서 바꾸기
     q = "Judge.\n\n### Instruction: \n Q\n\n### Response A: \n first answer\n\n### Response B: \n second answer"
