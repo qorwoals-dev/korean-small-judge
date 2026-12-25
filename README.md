@@ -104,6 +104,28 @@ python ksj.py run --target local --cleanup
 > Kaggle GPU 사용량은 주당 약 30시간으로 제한됩니다. 한 번에 다 못 돌리면 `ONLY_MODELS` 로 모델을 나눠서,
 > 또는 이전 버전 Output 을 Add Input 으로 붙이고 `PREV_RESULTS` 를 지정해 이어 돌리세요.
 
+### 4-B. 터미널로 Kaggle 실행 (브라우저 클릭 없이)
+맥/리눅스 터미널(또는 Windows cmd)에서:
+```bash
+git clone https://github.com/qorwoals-dev/korean-small-judge.git   # 처음 한 번
+cd korean-small-judge && git pull
+pip install kaggle
+```
+**인증 (처음 한 번)**: Kaggle 웹 → 오른쪽 위 프로필 → **Settings → API → Create New Token** →
+받은 `kaggle.json` 을 `~/.kaggle/kaggle.json` 에 두고 `chmod 600 ~/.kaggle/kaggle.json`.
+(CLI 2.x 라면 `kaggle auth login` 으로 브라우저 로그인도 됩니다.)
+Kaggle 계정은 **전화번호 인증**이 되어 있어야 GPU·인터넷을 쓸 수 있습니다.
+
+```bash
+python cloud/kaggle_push.py --session 1     # Qwen3-8B F16  (토큰 불필요)
+python cloud/kaggle_push.py --session 2     # Qwen3-8B Q8_0 (토큰 불필요)
+python cloud/kaggle_push.py --session 3     # Llama-3.2-3B + Qwen3-4B F16 (HF_TOKEN 시크릿 필요)
+python cloud/kaggle_push.py --session 4     # Gemma-3-4B F16 (HF_TOKEN 시크릿 필요)
+python cloud/kaggle_push.py --status        # 진행 상태
+python cloud/kaggle_push.py --download      # 끝난 세션 결과를 results/raw 에 풀기
+```
+세션 3·4는 처음 한 번 웹에서 그 노트북을 열어 **Add-ons → Secrets → HF_TOKEN** 을 연결한 뒤 다시 push 하세요.
+
 ## 5. 분석과 논문 반영
 `run_analyze.bat` 을 더블클릭하면 판정 추출 방식 두 가지로 각각 분석합니다.
 

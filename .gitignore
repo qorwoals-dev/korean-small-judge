@@ -23,3 +23,6 @@ paper/*.pdf
 paper/*.xdv
 paper/*.fls
 paper/*.fdb_latexmk
+
+cloud/_kaggle_build/
+cloud/_kaggle_output/
