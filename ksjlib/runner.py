@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -94,7 +95,11 @@ def run_task(srv, model: dict, task: str, out_dir: Path, limit: int | None = Non
     with open(out_path, "a", encoding="utf-8") as fout, \
             ThreadPoolExecutor(max_workers=srv.n_parallel) as pool:
 
+        deadline = float(os.environ.get("KSJ_DEADLINE", "0") or 0)
+
         def work(rec):
+            if deadline and time.time() > deadline:   # 시간 제한: 요청하지 않고 건너뜀(다음에 이어서)
+                return {"skipped": True}
             for attempt in range(3):
                 if not srv.alive():
                     raise ServerDied("llama-server 가 종료되었습니다.")
@@ -121,6 +126,8 @@ def run_task(srv, model: dict, task: str, out_dir: Path, limit: int | None = Non
         fails = 0
         for fut in tqdm(as_completed(futures), total=len(futures), desc=f"{model['name']}:{task}", unit="건"):
             rec = fut.result()
+            if rec.get("skipped"):
+                continue
             if rec.get("pred") is None:
                 fails += 1
     elapsed = time.time() - t_start

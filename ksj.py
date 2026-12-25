@@ -95,9 +95,19 @@ def cmd_run(a):
     if not (PREP_DATA_DIR / "manifest.json").exists():
         prepare()
     cfgs = _configs_from_args(a)
+    import os
+    if a.cleanup:
+        os.environ["KSJ_CLEANUP_HF"] = "1"
+    if a.hours:
+        os.environ["KSJ_DEADLINE"] = str(time.time() + a.hours * 3600)
+        log(f"시간 제한 {a.hours}시간: 넘으면 남은 문항은 건너뛰고 끝냅니다(다음 실행에서 이어서).")
     log(f"실행할 구성 {len(cfgs)}개: " + ", ".join(f"{m['name']}/{q}" for m, q in cfgs))
     summary = []
     for m, q in cfgs:
+        dl = float(os.environ.get("KSJ_DEADLINE", "0") or 0)
+        if dl and time.time() > dl:
+            log("시간 제한에 도달해 남은 구성은 다음 실행으로 넘깁니다.")
+            break
         summary.append(run_config(m, q, tasks=a.tasks, limit=a.limit, max_parallel=a.parallel))
         if a.cleanup:
             remove_gguf(m, q)
@@ -213,6 +223,7 @@ def main():
     s.add_argument("--tasks", nargs="*", choices=["pointwise", "pairwise", "challenge"])
     s.add_argument("--limit", type=int, default=None, help="과제마다 앞에서 N개 문항만")
     s.add_argument("--parallel", type=int, default=None, help="동시 처리 수 상한")
+    s.add_argument("--hours", type=float, default=None, help="이 시간이 지나면 깔끔하게 멈춤 (Kaggle 12시간 제한 대비)")
     s.set_defaults(fn=cmd_run)
 
     s = sub.add_parser("pilot", help="소규모 시험 실행")

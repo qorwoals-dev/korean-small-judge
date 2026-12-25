@@ -73,6 +73,9 @@ def ensure_gguf(model: dict, quant: str):
     if not f16.exists():
         _convert_f16(model, f16)
         _record_sha(f16)
+        if os.environ.get("KSJ_CLEANUP_HF") == "1":  # 디스크 절약: 변환이 끝난 HF 원본 삭제
+            shutil.rmtree(HF_DIR / model["name"], ignore_errors=True)
+            log(f"HF 원본 삭제(디스크 절약): {model['name']}")
     if quant != "F16":
         _quantize(model, quant, f16, out)
     _record_sha(out)
