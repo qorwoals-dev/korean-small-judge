@@ -29,6 +29,10 @@ def run_selftest(verbose: bool = True) -> None:
     assert P("conclude that:\n\n[ANSWER] B") == "B" and P("[VERDICT]\n\n[Response B]") == "B"
     assert P("### Final Verdict:\n[[C]]") is None and P("Response A is better.") is None
     assert P("[[A]]") == "A"
+    # 공식 형식이 앞쪽에 있고 뒤에 긴 글이 이어져도 strict 와 같은 판정
+    long_tail = "[[B]]\n" + "추가 설명입니다. " * 60
+    assert P(long_tail) == "B" and parse_pairwise(long_tail) == "B"
+    assert R("[RESULT] 2\n" + "부연 설명 " * 80) == 2
     assert parse_pairwise("explanation... [[B]]") == "B"
     assert parse_pairwise("[[A]] vs [[B]] final: [[A]]") == "A"
     assert parse_pairwise("<think>\n\n</think>\n\nA is better. [[A]]") == "A"

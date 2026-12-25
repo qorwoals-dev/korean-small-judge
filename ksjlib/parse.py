@@ -37,7 +37,8 @@ def parse_pairwise(text: str | None) -> str | None:
 # ---------------------------------------------------------------- 강건한(robust) 추출
 # 소형 모델은 판단은 내리지만 공식 형식을 조금씩 어긴다 (예: "**RESULT**: 3", "RESULT: 4",
 # "Score: 3", 끝의 "[3]", "[Response A]", "[ANSWER] B"). 판단 능력과 형식 준수를 분리해
-# 보기 위해, 출력의 '끝부분'에서 명시적인 판정 표지만 우선순위대로 찾는다.
+# 보기 위해, 공식 형식이 없을 때만 출력의 '끝부분'에서 명시적인 판정 표지를 우선순위대로 찾는다.
+# 따라서 robust 의 판정 실패율은 항상 strict 이하이다.
 # (본문 서술 "A가 더 낫다" 같은 문장은 해석하지 않는다.)
 _TAIL = 250
 _POINT_ROBUST = [
@@ -56,6 +57,9 @@ _PAIR_ROBUST = [
 
 
 def parse_pointwise_robust(text) -> int | None:
+    v = parse_pointwise(text)          # 공식 형식이 있으면 그대로 (strict 와 항상 일치)
+    if v is not None:
+        return v
     t = strip_think(text).strip()[-_TAIL:]
     for pat in _POINT_ROBUST:
         m = pat.findall(t)
@@ -65,6 +69,9 @@ def parse_pointwise_robust(text) -> int | None:
 
 
 def parse_pairwise_robust(text) -> str | None:
+    v = parse_pairwise(text)           # 공식 형식이 있으면 그대로 (strict 와 항상 일치)
+    if v is not None:
+        return v
     t = strip_think(text).strip()[-_TAIL:]
     for pat in _PAIR_ROBUST:
         m = pat.findall(t)
