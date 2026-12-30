@@ -77,7 +77,13 @@ git push
 - `pt_fail`, `pa_fail`(판정 추출 실패율)이 비정상적으로 높으면 본 실험 전에 팀과 상의하세요.
 
 ## 3. 본 실험 (노트북)
-`run_local.bat` 을 더블클릭합니다. 노트북에서 돌릴 18개 구성을 차례로 실행합니다.
+`run_local.bat` 을 더블클릭합니다. 노트북에서 돌릴 구성을 차례로 실행합니다
+(처음 18개 + 피드백 반영으로 추가한 국산 모델 2종 × 4정밀도 = 26개).
+이미 끝난 구성은 건너뛰므로, 추가 모델만 돌리려면 아래처럼 지정해도 됩니다.
+```bat
+python ksj.py run --target local --model exaone-4.0-1.2b
+python ksj.py run --target local --model kanana-1.5-2.1b
+```
 - **창을 닫거나 꺼져도 다시 실행하면 끝난 문항은 건너뛰고 이어서 진행**합니다.
 - 진행 상황: `python ksj.py status`
 - 노트북 팁: 전원 연결, 제조사 앱에서 **성능 모드**, 쿨링 패드, Windows 업데이트 일시 중지,
@@ -135,6 +141,7 @@ python cloud/kaggle_push.py --download      # 끝난 세션 결과를 results/ra
 | `results\summary\robust\` | 출력 끝의 명시적 판정 표지(`**RESULT**: 3`, `Score: 4`, 끝의 `[3]`, `[Response A]` 등)도 인정 → **판단 능력 자체** |
 | `results\summary\format_compliance.csv` | 구성·과제별 strict/robust 판정 실패율, 512토큰 잘림 비율 |
 | `results\summary\robust_audit.md` | robust 로만 추출된 사례 표본 — 추출이 맞는지 사람이 확인하는 용도 |
+| `results\summary\mitigation\` | **오류 분해**(형식 오류 vs 판단 오류)와 **개선 기법**(두 순서 일치 시 채택, 단계적 심판, 다수결) — 요약은 `mitigation.md` |
 
 각 폴더 안의 파일:
 

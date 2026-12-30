@@ -184,8 +184,12 @@ def cmd_analyze(a):
         log(f"--- 판정 추출 방식: {mode} ---")
         analyze(root, summary_dir=base / mode, mode=mode)
     format_report(root, base)
+    from ksjlib.mitigate import run as run_mitigation
+    log("--- 오류 분해와 개선 기법(위치 보정·단계적 심판·다수결) ---")
+    run_mitigation(root, base / "mitigation")
     print((base / "robust" / "tables.md").read_text(encoding="utf-8"))
-    log(f"결과: {base / 'strict'} (공식 형식), {base / 'robust'} (판단 능력), {base / 'format_compliance.csv'}")
+    log(f"결과: {base / 'strict'} (공식 형식), {base / 'robust'} (판단 능력), "
+        f"{base / 'mitigation'} (오류 분해·개선 기법), {base / 'format_compliance.csv'}")
 
 
 def cmd_inspect(_a):

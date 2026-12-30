@@ -8,6 +8,16 @@
 # ============================================================
 
 models:
+  # 피드백 반영(2026-12-30): 비슷한 규모의 국산·한국어 특화 모델 추가
+  - name: exaone-4.0-1.2b
+    display: EXAONE-4.0-1.2B
+    hf_id: LGAI-EXAONE/EXAONE-4.0-1.2B
+    params_b: 1.2
+    developer: LG AI연구원
+    gated: false
+    disable_thinking: true      # 기본값도 꺼짐, 명시적으로 끔
+    cloud_quants: []
+
   - name: qwen3-1.7b
     display: Qwen3-1.7B
     hf_id: Qwen/Qwen3-1.7B
@@ -15,6 +25,15 @@ models:
     developer: Alibaba
     gated: false
     disable_thinking: true
+    cloud_quants: []
+
+  - name: kanana-1.5-2.1b
+    display: Kanana-1.5-2.1B
+    hf_id: kakaocorp/kanana-1.5-2.1b-instruct-2505
+    params_b: 2.1
+    developer: Kakao
+    gated: false
+    disable_thinking: false
     cloud_quants: []
 
   - name: exaone-3.5-2.4b
